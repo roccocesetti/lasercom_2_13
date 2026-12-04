@@ -341,6 +341,7 @@ class SaleOrder(models.Model):
     tag_iva = fields.Char(string='+iva', required=False, copy=False, readonly=True, default='+iva')
     stampa_prezzo = fields.Boolean(string='stampa con', default=False)
     citta_cliente = fields.Char(related='partner_id.city', string='Città', readonly=True)
+    provincia_cliente = fields.Many2one(related='partner_id.state_id', string='Provincia', readonly=True)
 
     sale_string_margin_has_dash = fields.Boolean(
         string="Margin contiene '-'",
@@ -1004,3 +1005,25 @@ class ProductTemplateAttributeValue(models.Model):
         readonly=True,
         store=False,  # metti True se vuoi usarlo in domini/ricerche
     )
+
+class MailTemplate(models.Model):
+    _inherit = 'mail.template'
+
+    @api.model
+    def _x_rename_invio_preventivo_action(self):
+        """Voce del menu Azione del preventivo: "Invio preventivo" invece di
+        "Invio preventivo lasercom". L'azione e' stata creata da interfaccia
+        (Aggiungi azione contestuale del template), quindi non ha un id XML:
+        la si trova dal template."""
+        template = self.env.ref(
+            'lasercom_2_13.email_template_edi_sale_laser', raise_if_not_found=False)
+        action = template.sudo().ref_ir_act_window if template else False
+        if not action:
+            return
+        # Il nome e' traducibile: va corretto in ogni lingua (it_IT compreso).
+        langs = [False] + [code for code, _name in self.env['res.lang'].get_installed()]
+        for lang in langs:
+            localized = action.with_context(lang=lang)
+            if 'Invio preventivo lasercom' in (localized.name or ''):
+                localized.name = localized.name.replace(
+                    'Invio preventivo lasercom', 'Invio preventivo')

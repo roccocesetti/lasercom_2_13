@@ -214,6 +214,8 @@
                 <xpath expr="//field[@name='partner_id']" position="after">
                     <field name="citta_cliente" string="Città"
                            filter_domain="['|', ('partner_id.city', 'ilike', self), ('partner_shipping_id.city', 'ilike', self)]"/>
+                    <field name="provincia_cliente" string="Provincia"
+                           filter_domain="['|', '|', '|', ('partner_id.state_id.name', 'ilike', self), ('partner_id.state_id.code', '=ilike', self), ('partner_shipping_id.state_id.name', 'ilike', self), ('partner_shipping_id.state_id.code', '=ilike', self)]"/>
                 </xpath>
             </field>
     </record>

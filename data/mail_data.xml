@@ -77,4 +77,8 @@ Cordiali Saluti
 
 
     </data>
+    <!-- Voce del menu Azione del preventivo: "Invio preventivo". -->
+    <data noupdate="0">
+        <function model="mail.template" name="_x_rename_invio_preventivo_action"/>
+    </data>
 </odoo>
