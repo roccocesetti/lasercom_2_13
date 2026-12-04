@@ -52,7 +52,7 @@
 
 						<div t-if="report_type == 'pdf'" class="text-muted">
 							<t t-if="nome_documento=='contratto'">
-							   Page: <span class="page"/> /1<span />
+							   Page: <span class="page"/>/<span class="topage"/>
 							</t>
 							<t t-if="nome_documento != 'contratto'">
 								Page: <t t-esc="pagina"/>

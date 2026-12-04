@@ -1241,6 +1241,10 @@ class SaleOrder(models.Model):
             x_si_qty_touched=touched,
         )).write(vals)
 
+        # Scadenza del preventivo = data preventivo + 30 giorni.
+        if 'date_order' in vals and 'validity_date' not in vals:
+            self._set_validity_date_from_date_order()
+
         if 'x_load_line_ids' in vals and not self.env.context.get('skip_unique_si_tag_check'):
             self._check_unique_si_per_tag_group_on_order()
 
@@ -1383,7 +1387,120 @@ class SaleOrder(models.Model):
 
     def action_confirm(self):
         self._check_data_contratto()
+        self._check_validity_date()
         return super(SaleOrder, self).action_confirm()
+
+    # ------------------------------------------------------------------
+    # Scadenza del preventivo e aggiornamento prezzi
+    # ------------------------------------------------------------------
+    _QUOTATION_VALIDITY_DAYS = 30
+
+    validity_date = fields.Date(
+        default=lambda self: self._get_quotation_validity_date())
+
+    def _get_quotation_validity_date(self, date_order=None):
+        """Scadenza del preventivo: data del preventivo (nel fuso
+        dell'utente) + 30 giorni."""
+        date_order = fields.Datetime.to_datetime(
+            date_order or (self[:1].date_order if self else False)
+            or fields.Datetime.now())
+        local_date = fields.Datetime.context_timestamp(self, date_order).date()
+        return local_date + timedelta(days=self._QUOTATION_VALIDITY_DAYS)
+
+    @api.onchange('date_order')
+    def _onchange_date_order_validity_date(self):
+        for order in self:
+            if order.state in (False, 'draft', 'sent'):
+                order.validity_date = order._get_quotation_validity_date(order.date_order)
+
+    @api.model
+    def create(self, vals):
+        if vals.get('date_order') and not vals.get('validity_date'):
+            vals['validity_date'] = self._get_quotation_validity_date(vals['date_order'])
+        return super(SaleOrder, self).create(vals)
+
+    def _set_validity_date_from_date_order(self):
+        for order in self.filtered(lambda o: o.state in ('draft', 'sent') and o.date_order):
+            validity = order._get_quotation_validity_date(order.date_order)
+            if order.validity_date != validity:
+                super(SaleOrder, order).write({'validity_date': validity})
+
+    def _check_validity_date(self):
+        """Un preventivo scaduto (oggi oltre la data di scadenza) non si
+        puo' confermare."""
+        expired = self.filtered(
+            lambda o: o.validity_date
+                      and fields.Date.context_today(o) > o.validity_date
+        )
+        if not expired:
+            return
+        raise UserError(_(
+            "Il preventivo e' scaduto e non puo' essere confermato.\n\n%s\n\n"
+            "Duplicare il preventivo per aggiornare prezzi e costi alla data "
+            "odierna."
+        ) % "\n".join(
+            "- %s: scaduto il %s" % (
+                o.display_name,
+                o.validity_date.strftime('%d/%m/%Y'),
+            ) for o in expired
+        ))
+
+    def copy(self, default=None):
+        """Il preventivo duplicato prende la data odierna: prezzi e costi
+        vengono aggiornati al listino e ai costi di oggi."""
+        new_order = super(SaleOrder, self).copy(default)
+        new_order.action_update_prices()
+        return new_order
+
+    def action_update_prices(self):
+        """Aggiorna prezzi e costi del preventivo con quelli validi alla
+        data del preventivo:
+        - righe ordine: prezzo dal listino dell'ordine (piu' il costo degli
+          attributi) e costo dal prodotto;
+        - righe del modulo d'ordine: prezzo unitario dal costo del prodotto
+          (prodotto principale: costo della riga ordine) e prezzo extra dal
+          listino; righe in sottrazione: costo del prodotto."""
+        not_quotation = self.filtered(lambda o: o.state not in ('draft', 'sent'))
+        if not_quotation:
+            raise UserError(_(
+                "L'aggiornamento prezzi e' possibile solo sui preventivi.\n\n%s"
+            ) % "\n".join("- %s" % o.display_name for o in not_quotation))
+
+        for order in self:
+            for line in order.order_line.filtered(
+                lambda l: l.product_id and not l.display_type
+            ):
+                # Prezzo dal listino alla data del preventivo (date_order).
+                line.product_uom_change()
+                line.product_attribute_cost_total()
+                line.purchase_price = line._compute_margin(
+                    order, line.product_id, line.product_uom)
+
+            for line in order.x_load_line_ids.filtered(
+                lambda l: l.product_id and not l.display_type
+            ):
+                if line._is_modulo_main_line():
+                    so_line = order.order_line.filtered(
+                        lambda l: l.product_id == line.product_id)[:1]
+                    vals = {'price_unit': so_line.purchase_price if so_line
+                            else line.product_id.standard_price}
+                else:
+                    vals = {
+                        'price_unit': line.product_id.standard_price or 0.0,
+                        'price_extra': order._get_pricelist_extra(
+                            line.product_id, line.product_uom_qty),
+                    }
+                line.write(vals)
+
+            deductions = order.with_context(active_test=False).x_load_line_deduction_ids
+            for deduction in deductions.filtered(lambda d: d.product_id):
+                deduction.price_unit = deduction.product_id.standard_price or 0.0
+
+            order.message_post(body=_(
+                "Prezzi e costi aggiornati alla data del preventivo (%s).")
+                % fields.Datetime.context_timestamp(
+                    order, order.date_order).strftime('%d/%m/%Y'))
+        return True
 
     def _check_data_contratto(self):
         """
