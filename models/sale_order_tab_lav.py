@@ -1362,6 +1362,29 @@ class SaleOrder(models.Model):
 
         return True
 
+    def action_sblocca_modulo(self):
+        """Tasto Sblocca Modulo (solo Sales Manager e Admin LAV): toglie la
+        Conferma Modulo, il Caricamento Prodotti torna modificabile anche per
+        il venditore e il modulo va confermato di nuovo (nuovi controlli e
+        nuovo PDF)."""
+        user = self.env.user
+        if not (user.has_group('sales_team.group_sale_manager')
+                or user.has_group('lasercom_2_13.group_admin_lav')):
+            raise UserError(_(
+                "Solo un Sales Manager o un Admin LAV puo' sbloccare il modulo."))
+
+        orders = self.filtered('x_modulo_confermato')
+        if not orders:
+            raise UserError(_("Il modulo non e' confermato."))
+
+        orders.sudo().write({'x_modulo_confermato': False})
+        for order in orders:
+            order.message_post(body=_(
+                "Modulo d'ordine sbloccato da %s: il Caricamento Prodotti e' "
+                "di nuovo modificabile e il modulo va confermato di nuovo."
+            ) % user.name)
+        return True
+
     def _check_conferma_modulo_allowed(self):
         """
         Stesse condizioni della visibilita' del tasto Conferma Modulo, ripetute
