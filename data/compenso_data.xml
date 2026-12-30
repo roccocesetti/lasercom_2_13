@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+
+        <!-- Email al venditore con il compenso confermato (Invia Compenso). -->
+        <record id="email_template_compenso_venditore" model="mail.template">
+            <field name="name">Compenso venditore</field>
+            <field name="model_id" ref="sale.model_sale_order"/>
+            <field name="subject">Compenso contratto ${object.numero_contratto or object.name} - ${object.partner_id.name or ''}</field>
+            <field name="email_from">${(user.email_formatted or object.company_id.email or '') | safe}</field>
+            <field name="email_to">${object.user_id.partner_id.email or ''}</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Gentile ${object.user_id.name},</p>
+    <p>di seguito il compenso per il contratto <strong>${object.numero_contratto or object.name}</strong>.</p>
+    <p><strong>Compensi per:</strong> ${object.x_comp_descrizione or ''}</p>
+    <table style="border-collapse: collapse;" cellpadding="4">
+        <tr><td>Importo finale (contratto)</td><td style="text-align: right;">${format_amount(object.x_comp_importo_finale, object.currency_id)}</td></tr>
+        <tr><td>Totale articoli aggiuntivi</td><td style="text-align: right;">${format_amount(object.x_comp_articoli_aggiuntivi, object.currency_id)}</td></tr>
+        <tr><td>Costo aggiuntivo installazione</td><td style="text-align: right;">${format_amount(object.x_comp_costo_aggiuntivo, object.currency_id)}</td></tr>
+        <tr><td>Totale costo installazione</td><td style="text-align: right;">${format_amount(object.x_comp_costo_installazione, object.currency_id)}</td></tr>
+        <tr><td>Bonus/Malus</td><td style="text-align: right;">${format_amount(object.x_comp_bonus_malus, object.currency_id)}</td></tr>
+        <tr><td>Provvigioni (${'%g' % object.x_comp_percentuale}%)</td><td style="text-align: right;">${format_amount(object.x_comp_provvigioni, object.currency_id)}</td></tr>
+        <tr><td><strong>Totale compenso</strong></td><td style="text-align: right;"><strong>${format_amount(object.x_comp_totale, object.currency_id)}</strong></td></tr>
+    </table>
+    % if not object.x_comp_rata_ids[1:]:
+    <p><strong>Fatturare totalmente:</strong> ${format_amount(object.x_comp_totale, object.currency_id)}</p>
+    % else:
+    <p><strong>Fatturare con cadenza indicata:</strong></p>
+    <table style="border-collapse: collapse;" cellpadding="4">
+        % for rata in object.x_comp_rata_ids:
+        <tr><td>${format_date(rata.data)}</td><td style="text-align: right;">${format_amount(rata.importo, object.currency_id)}</td></tr>
+        % endfor
+    </table>
+    % endif
+    <p>Cordiali saluti</p>
+</div>
+            </field>
+            <field name="lang">${object.user_id.lang}</field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+    </data>
+</odoo>
