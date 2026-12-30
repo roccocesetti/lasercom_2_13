@@ -20,6 +20,10 @@
                          attrs="{'invisible': [('x_modulo_confermato', '=', True)]}">
                         Il Calcolo Compensi sara' possibile dopo la Conferma Modulo.
                     </div>
+                    <div class="alert alert-info" role="alert"
+                         attrs="{'invisible': ['|', ('x_modulo_confermato', '=', False), ('x_comp_stato', '!=', 'none')]}">
+                        Anteprima con i dati attuali dell'ordine: premere <strong>Calcola Compenso</strong> per salvare il calcolo.
+                    </div>
                     <div class="alert alert-warning" role="alert"
                          attrs="{'invisible': [('x_comp_da_ricalcolare', '=', False)]}">
                         I dati dell'ordine sono cambiati dopo il calcolo: premere <strong>Ricalcola Compenso</strong>.
@@ -27,16 +31,16 @@
 
                     <group>
                         <group string="Dati esistenti">
-                            <field name="x_comp_importo_finale"/>
-                            <field name="x_comp_articoli_aggiuntivi"/>
-                            <field name="x_comp_costo_aggiuntivo"/>
-                            <field name="x_comp_costo_installazione"/>
+                            <field name="x_comp_v_importo_finale"/>
+                            <field name="x_comp_v_articoli_aggiuntivi"/>
+                            <field name="x_comp_v_costo_aggiuntivo"/>
+                            <field name="x_comp_v_costo_installazione"/>
                         </group>
                         <group string="Dati calcolati">
-                            <field name="x_comp_bonus_malus"/>
-                            <field name="x_comp_percentuale"/>
-                            <field name="x_comp_provvigioni"/>
-                            <field name="x_comp_totale" class="font-weight-bold"/>
+                            <field name="x_comp_v_bonus_malus"/>
+                            <field name="x_comp_v_percentuale"/>
+                            <field name="x_comp_v_provvigioni"/>
+                            <field name="x_comp_v_totale" class="font-weight-bold"/>
                             <field name="x_comp_stato"/>
                         </group>
                     </group>
