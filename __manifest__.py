@@ -29,6 +29,7 @@
 
         'data/ir_sequence_data.xml',
         'data/mail_data.xml',
+        'data/compenso_data.xml',
 
         'wizard/crm_lead_view.xml',
         'views/res_partner.xml',
@@ -38,6 +39,7 @@
         'report/sale_report.xml',
         'wizard/wizard_print_modulo_views.xml',
         'views/sale_order_tab_lav_view.xml',
+        'views/sale_order_compenso_view.xml',
         'wizard/wizard_import_load_lines_views.xml',
         'views/product_template_views.xml',
 

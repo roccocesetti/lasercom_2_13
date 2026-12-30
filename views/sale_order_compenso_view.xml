@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Tab Calcolo Compensi: visibile a ordine confermato. Calcola anche
+         l'utente standard; Conferma e Invia solo Sales Manager e Admin LAV. -->
+    <record id="view_order_form_compenso" model="ir.ui.view">
+        <field name="name">sale.order.form.compenso</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Calcolo Compensi" name="calcolo_compensi"
+                      groups="sales_team.group_sale_salesman,sales_team.group_sale_manager,lasercom_2_13.group_admin_lav"
+                      attrs="{'invisible': [('state', 'not in', ('sale', 'done'))]}">
+                    <field name="x_comp_is_admin" invisible="1"/>
+                    <field name="x_comp_da_ricalcolare" invisible="1"/>
+                    <field name="x_modulo_confermato" invisible="1"/>
+
+                    <div class="alert alert-info" role="alert"
+                         attrs="{'invisible': [('x_modulo_confermato', '=', True)]}">
+                        Il Calcolo Compensi sara' possibile dopo la Conferma Modulo.
+                    </div>
+                    <div class="alert alert-warning" role="alert"
+                         attrs="{'invisible': [('x_comp_da_ricalcolare', '=', False)]}">
+                        I dati dell'ordine sono cambiati dopo il calcolo: premere <strong>Ricalcola Compenso</strong>.
+                    </div>
+
+                    <group>
+                        <group string="Dati esistenti">
+                            <field name="x_comp_importo_finale"/>
+                            <field name="x_comp_articoli_aggiuntivi"/>
+                            <field name="x_comp_costo_aggiuntivo"/>
+                            <field name="x_comp_costo_installazione"/>
+                        </group>
+                        <group string="Dati calcolati">
+                            <field name="x_comp_bonus_malus"/>
+                            <field name="x_comp_percentuale"/>
+                            <field name="x_comp_provvigioni"/>
+                            <field name="x_comp_totale" class="font-weight-bold"/>
+                            <field name="x_comp_stato"/>
+                        </group>
+                    </group>
+
+                    <div class="text-muted mb8">
+                        Bonus/Malus = (Importo finale - Articoli aggiuntivi - Costo aggiuntivo installazione - Totale costo installazione) / 2.
+                        Provvigioni = Totale costo installazione x percentuale.
+                        Totale compenso = Provvigioni + Bonus/Malus.
+                    </div>
+
+                    <div class="mb16">
+                        <button name="action_calcola_compenso" type="object"
+                                string="Calcola Compenso" class="btn-primary"
+                                attrs="{'invisible': ['|', ('x_modulo_confermato', '=', False), ('x_comp_stato', '!=', 'none')]}"/>
+                        <button name="action_calcola_compenso" type="object"
+                                string="Ricalcola Compenso" class="btn-primary"
+                                attrs="{'invisible': ['|', '|', ('x_modulo_confermato', '=', False), ('x_comp_stato', '=', 'none'), '&amp;', ('x_comp_stato', 'in', ('confermato', 'inviato')), ('x_comp_is_admin', '=', False)]}"/>
+                        <button name="action_conferma_compenso" type="object"
+                                string="Conferma Compenso" class="btn-secondary"
+                                groups="sales_team.group_sale_manager,lasercom_2_13.group_admin_lav"
+                                confirm="Il compenso verra' confermato e verranno generate le rate. Confermi?"
+                                attrs="{'invisible': [('x_comp_stato', '!=', 'calcolato')]}"/>
+                        <button name="action_invia_compenso" type="object"
+                                string="Invia Compenso" class="btn-secondary"
+                                groups="sales_team.group_sale_manager,lasercom_2_13.group_admin_lav"
+                                confirm="Il compenso verra' inviato via email al venditore. Confermi?"
+                                attrs="{'invisible': [('x_comp_stato', 'not in', ('confermato', 'inviato'))]}"/>
+                    </div>
+
+                    <group>
+                        <group string="Fatturazione">
+                            <field name="x_comp_descrizione"/>
+                            <field name="x_comp_num_rate"
+                                   attrs="{'readonly': ['|', ('x_comp_is_admin', '=', False), ('x_comp_stato', 'not in', ('none', 'calcolato'))]}"/>
+                            <field name="x_comp_data_inizio"
+                                   attrs="{'readonly': ['|', ('x_comp_is_admin', '=', False), ('x_comp_stato', 'not in', ('none', 'calcolato'))]}"/>
+                        </group>
+                    </group>
+                    <field name="x_comp_rata_ids" nolabel="1"
+                           attrs="{'invisible': [('x_comp_rata_ids', '=', [])]}">
+                        <tree>
+                            <field name="sequence"/>
+                            <field name="data"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="importo" sum="Totale"/>
+                        </tree>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Percentuale provvigioni in Impostazioni (blocco Caricamento Prodotti). -->
+    <record id="view_res_config_settings_compenso" model="ir.ui.view">
+        <field name="name">res.config.settings.compenso</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="lasercom_2_13.view_res_config_settings_inherit_x_product_load"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='x_default_product_load_id']/ancestor::div[hasclass('o_settings_container')][1]" position="inside">
+                <div class="col-12 col-lg-6 o_setting_box">
+                    <div class="o_setting_left_pane"/>
+                    <div class="o_setting_right_pane">
+                        <label for="x_compenso_percentuale"/>
+                        <div class="text-muted">
+                            Percentuale del Totale costo installazione per le provvigioni del Calcolo Compensi.
+                        </div>
+                        <field name="x_compenso_percentuale"/>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
