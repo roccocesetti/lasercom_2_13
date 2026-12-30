@@ -84,7 +84,9 @@
                      le righe sono raggruppate per fornitore. Con un ordinamento
                      (senza fornitore) le righe si mescolano: un solo blocco. -->
                 <t t-set="modulo_blocks" t-value="doc._get_modulo_print_blocks(x_sort_field, x_sort_desc, x_show_supplier)"/>
-                <div class="row m-0 mb32" id="dettaglio">
+                <!-- Niente classe "row": nel PDF (wkhtmltopdf) .row e' un box
+                     orizzontale e i blocchi finirebbero affiancati. -->
+                <div class="mb32" id="dettaglio" style="width: 100%;">
                     <t t-foreach="modulo_blocks" t-as="block_lines">
                     <div class="avoid-page-break x_modulo_block" style="page-break-inside: avoid; width: 100%;">
                     <!-- Fornitore (testo tra ## ## delle Note interne) sopra i suoi articoli. -->
