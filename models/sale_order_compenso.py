@@ -107,6 +107,55 @@ class SaleOrder(models.Model):
     x_comp_is_admin = fields.Boolean(
         compute="_compute_x_comp_is_admin")
 
+    # Valori mostrati nella tab: prima del calcolo quelli attuali
+    # dell'ordine (anteprima), dopo il calcolo quelli salvati.
+    x_comp_v_importo_finale = fields.Monetary(
+        string="Importo finale (contratto)", compute="_compute_x_comp_view")
+    x_comp_v_articoli_aggiuntivi = fields.Monetary(
+        string="Totale articoli aggiuntivi", compute="_compute_x_comp_view",
+        help="Totale dei Prodotti in sottrazione a SI.")
+    x_comp_v_costo_aggiuntivo = fields.Monetary(
+        string="Costo aggiuntivo installazione", compute="_compute_x_comp_view")
+    x_comp_v_costo_installazione = fields.Monetary(
+        string="Totale costo installazione", compute="_compute_x_comp_view",
+        help="Somma delle righe del Caricamento Prodotti a SI, senza "
+             "togliere i prodotti in sottrazione.")
+    x_comp_v_percentuale = fields.Float(
+        string="Percentuale provvigioni (%)", compute="_compute_x_comp_view")
+    x_comp_v_bonus_malus = fields.Monetary(
+        string="Bonus/Malus", compute="_compute_x_comp_view")
+    x_comp_v_provvigioni = fields.Monetary(
+        string="Provvigioni", compute="_compute_x_comp_view")
+    x_comp_v_totale = fields.Monetary(
+        string="Totale compenso", compute="_compute_x_comp_view")
+
+    def _compute_x_comp_view(self):
+        for order in self:
+            if order.x_comp_stato == 'none' and order.id:
+                inputs = order._get_compenso_inputs()
+                values = order._compute_compenso_values(inputs)
+            else:
+                inputs = {
+                    'importo_finale': order.x_comp_importo_finale,
+                    'articoli_aggiuntivi': order.x_comp_articoli_aggiuntivi,
+                    'costo_aggiuntivo': order.x_comp_costo_aggiuntivo,
+                    'costo_installazione': order.x_comp_costo_installazione,
+                    'percentuale': order.x_comp_percentuale,
+                }
+                values = {
+                    'bonus_malus': order.x_comp_bonus_malus,
+                    'provvigioni': order.x_comp_provvigioni,
+                    'totale': order.x_comp_totale,
+                }
+            order.x_comp_v_importo_finale = inputs['importo_finale']
+            order.x_comp_v_articoli_aggiuntivi = inputs['articoli_aggiuntivi']
+            order.x_comp_v_costo_aggiuntivo = inputs['costo_aggiuntivo']
+            order.x_comp_v_costo_installazione = inputs['costo_installazione']
+            order.x_comp_v_percentuale = inputs['percentuale']
+            order.x_comp_v_bonus_malus = values['bonus_malus']
+            order.x_comp_v_provvigioni = values['provvigioni']
+            order.x_comp_v_totale = values['totale']
+
     # ------------------------------------------------------------------
     # Dati del calcolo
     # ------------------------------------------------------------------
