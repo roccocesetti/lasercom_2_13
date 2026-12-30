@@ -1703,6 +1703,35 @@ class SaleOrder(models.Model):
         # sorted e' stabile: a parita' di fornitore resta l'ordine ricevuto.
         return articles.sorted(key=_key)
 
+    def _get_modulo_print_blocks(self, sort_field=False, sort_desc=False, show_supplier=False):
+        """Blocchi di righe del PDF del Modulo Installazione.
+
+        - stampa normale: un blocco per distributore, nell'ordine del modulo;
+        - con Stampa Fornitore: un blocco per distributore e dentro il blocco
+          il distributore in testa e le righe raggruppate per fornitore
+          (con un ordinamento, dentro ogni fornitore vale quell'ordine);
+        - con un ordinamento senza fornitore: un solo blocco ordinato."""
+        self.ensure_one()
+        if sort_field and not show_supplier:
+            return [self._get_modulo_installazione_lines(sort_field, sort_desc)]
+
+        blocks = self._split_modulo_lines_by_distributor(
+            self._get_modulo_installazione_lines())
+        if not show_supplier:
+            return blocks
+
+        position = {}
+        if sort_field:
+            ordered = self._get_modulo_installazione_lines(sort_field, sort_desc)
+            position = {line_id: i for i, line_id in enumerate(ordered.ids)}
+
+        result = []
+        for block in blocks:
+            if position:
+                block = block.sorted(key=lambda l: position.get(l.id, -1))
+            result.append(self._group_modulo_lines_by_supplier(block))
+        return result
+
     def _get_modulo_distributor_lines(self, lines):
         """Righe dei distributori (prodotto principale) tra quelle date."""
         return lines.filtered(lambda l: l._is_modulo_main_line())
