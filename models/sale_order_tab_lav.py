@@ -1687,11 +1687,14 @@ class SaleOrder(models.Model):
     def _group_modulo_lines_by_supplier(self, lines):
         """Stampa con il fornitore: righe raggruppate per fornitore (codice tra
         ## ## delle note, in ordine alfabetico), Righe in bianco comprese.
-        Dentro ogni gruppo resta l'ordine ricevuto; le Sezioni non si
-        stampano. In fondo le righe senza codice."""
+        In testa gli articoli distributore (prodotto principale), poi i
+        gruppi dei fornitori; dentro ogni gruppo resta l'ordine ricevuto; le
+        Sezioni non si stampano. In fondo le righe senza codice."""
         articles = lines.filtered(lambda l: not l.display_type)
 
         def _key(line):
+            if line._is_modulo_main_line():
+                return (-1, '')
             code = line._get_supplier_note_code()
             if not code:
                 return (1, '')
@@ -1700,17 +1703,37 @@ class SaleOrder(models.Model):
         # sorted e' stabile: a parita' di fornitore resta l'ordine ricevuto.
         return articles.sorted(key=_key)
 
+    def _get_modulo_distributor_lines(self, lines):
+        """Righe dei distributori (prodotto principale) tra quelle date."""
+        return lines.filtered(lambda l: l._is_modulo_main_line())
+
+    def _split_modulo_lines_by_distributor(self, lines):
+        """Righe del Modulo Installazione divise per distributore: un nuovo
+        blocco comincia a ogni prodotto principale (testata del modulo).
+        Nel PDF ogni blocco resta intero sulla stessa pagina."""
+        blocks = []
+        current = lines.browse()
+        for line in lines:
+            if current and line._is_modulo_main_line():
+                blocks.append(current)
+                current = lines.browse()
+            current |= line
+        if current:
+            blocks.append(current)
+        return blocks or [lines]
+
     def _get_modulo_supplier_headers(self, lines):
         """Fornitore da stampare sopra gli articoli del Modulo Installazione:
         {id riga: codice} per la prima riga di ogni gruppo di righe
         consecutive con lo stesso fornitore (testo tra ## ## delle note). Una
         Sezione fa ricominciare il gruppo; le righe senza codice non hanno
-        intestazione. Le Righe in bianco contano come le altre."""
+        intestazione. Le Righe in bianco contano come le altre; gli articoli
+        distributore non hanno intestazione."""
         headers = {}
         previous = None
 
         for line in lines:
-            if line.display_type:
+            if line.display_type or line._is_modulo_main_line():
                 previous = None
                 continue
 
