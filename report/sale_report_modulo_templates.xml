@@ -8,9 +8,9 @@
             <div class="page custom-mt12">
                 <div class="oe_structure"/>
 
-                <!-- Logo dell'azienda in alto a destra. -->
+                <!-- Logo dell'azienda in alto a sinistra. -->
                 <div class="row m-0" id="modulo_logo">
-                    <div class="col-12 text-right" style="text-align: right;">
+                    <div class="col-12 text-left" style="text-align: left;">
                         <img t-if="doc.company_id.logo" t-att-src="image_data_uri(doc.company_id.logo)" style="max-height: 45px;" alt="Logo"/>
                     </div>
                 </div>
@@ -91,15 +91,16 @@
                     <div class="avoid-page-break x_modulo_block" style="page-break-inside: avoid; width: 100%;">
                     <!-- Fornitore (testo tra ## ## delle Note interne) sopra i suoi articoli. -->
                     <t t-set="supplier_headers" t-value="doc._get_modulo_supplier_headers(block_lines) if x_show_supplier else {}"/>
-                    <table class="table table-sm o_main_table x_modulo_table">
+                    <!-- Larghezze fisse: le colonne restano allineate tra i blocchi. -->
+                    <table class="table table-sm o_main_table x_modulo_table" style="table-layout: fixed; width: 100%;">
                             <thead>
                                 <tr>
-                                    <th name="th_description" class="text-left bordo-inferiore">Descrizione</th>
-                                    <th name="th_quantity" class="text-right bordo-inferiore">Quantità</th>
-                                    <th name="th_config" class="text-right bordo-inferiore">Config.</th>
-                                    <th name="th_height" class="text-right bordo-inferiore">LARG</th>
-                                    <th name="th_length" class="text-right bordo-inferiore">AL/PR</th>
-                                    <th name="th_note" class="text-left bordo-inferiore">Note</th>
+                                    <th name="th_description" class="text-left bordo-inferiore" style="width: 46%;">Descrizione</th>
+                                    <th name="th_quantity" class="text-right bordo-inferiore" style="width: 9%;">Quantità</th>
+                                    <th name="th_config" class="text-right bordo-inferiore" style="width: 8%;">Config.</th>
+                                    <th name="th_height" class="text-right bordo-inferiore" style="width: 7%;">LARG</th>
+                                    <th name="th_length" class="text-right bordo-inferiore" style="width: 8%;">AL/PR</th>
+                                    <th name="th_note" class="text-left bordo-inferiore" style="width: 22%;">Note</th>
                                 </tr>
                             </thead>
                         <tbody class="sale_tbody">
